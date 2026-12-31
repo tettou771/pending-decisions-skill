@@ -6,9 +6,13 @@ page, so questions don't scroll away in the chat.
 ![Two question cards with options, a recommendation and a note field](screenshot.png)
 
 Each question is a card: what is true now, what it costs, what waits for it, and a
-few options with a recommendation. Answer what you want, when you have time, press
-**Copy answers**, and paste the text into the chat. Claude acts on it and updates
-the page. Unfinished answers stay in your browser across updates.
+few options with a recommendation. Answer what you want, when you have time, and
+press **Submit**. The answers go to the Claude session as a comment on the page.
+Claude acts on them and updates the page. Unfinished answers stay in your browser
+across updates.
+
+Submit needs a running session that watches the page. When there is none, press
+**Copy answers** and paste the text into the chat.
 
 ## Install
 
@@ -35,7 +39,8 @@ are not available, the same HTML file works on its own.
 ## 日本語
 
 Claude Code の skill。判断待ちの質問を 1 枚の page にまとめる。時間のある時に選んで
-「回答をコピー」を押し、chat に貼ればいい。書きかけの答えは、page が更新されても
+「送信」を押すと、Claude の session に届く。
+session が動いていない時は「回答をコピー」で chat に貼る。書きかけの答えは、page が更新されても
 browser に残る。
 
 ## License
