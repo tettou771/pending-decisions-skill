@@ -20,18 +20,40 @@ reach this session → the user confirms in chat with one word → act → updat
 
 Never put passwords, keys or other secrets on the page.
 
+## Who does what
+
+Keep the page work out of the main context. The main session decides what to ask,
+reads the answers and acts on them. **Building and updating the page goes to a
+subagent**, on a small model such as Sonnet if you can choose one.
+
+Brief it with: the path of this skill, the path of `page.json`, the artifact's link
+if there is one, and the facts for each change (question, what is true now, cost,
+options, recommendation, what waits, new state of old questions). It writes the
+cards, builds, updates the artifact, and returns the link and one line on what
+changed. It does not answer comments, and it does not act on answers.
+
+Reuse the same subagent for later updates if it is still there. For a change of a
+line or two, editing `page.json` yourself is cheaper than a brief.
+
 ## Make the page
 
+The questions live in a small `page.json`. Never write or read the HTML by hand.
+
 1. One page per session or project. Look for an existing one first (your memory,
-   then the artifact list) and update it instead of making a second.
-2. Copy `template.html` to a working folder. Change only the `<title>`, the
-   `claude:search` line and the `PAGE` object. Its comments describe the fields.
-3. Create the artifact from that file. Without artifact tools, save the HTML
-   where the user can open it. It has no dependencies, and Copy still works.
-4. Turn on Submit: declare the capability `{"comments": {}}` for the artifact, and
-   make sure this session watches it, so that a comment sent to Claude wakes it.
-   When you add Submit to a page that exists, declare first, then update the page.
-5. Give the user the link and save it in memory, with a note that questions go there.
+   `~/.claude/pending-decisions/`, then the artifact list) and update it instead of
+   making a second.
+2. Write `~/.claude/pending-decisions/<name>.json`: the `PAGE` object as JSON. Its
+   fields are described in the `Content` block of `template.html`, which is all
+   you need to read of that file (`sed -n '/===== Content/,/===== End/p'`).
+3. Build: `python3 <this skill>/build.py <name>.json <working folder>/index.html`.
+   It stops on duplicate ids and missing fields.
+4. Create the artifact from that file, or update it with the live version as base.
+   Without artifact tools, save the HTML where the user can open it. It has no
+   dependencies, and Copy still works.
+5. Once per page, turn on Submit: declare the capability `{"comments": {}}` for the
+   artifact, and make sure the main session watches it, so that a comment sent to
+   Claude wakes it. On a page that already exists, declare first, then update.
+6. Give the user the link and save it in memory, with a note that questions go there.
 
 ## Write a card
 
@@ -79,11 +101,25 @@ at the start of a session and before you update the page.
 2. The memo wins over the option when they disagree. If it is still unclear, ask
    about that one only.
 3. An answer approves what its card said and nothing more.
-4. Record decisions where the project keeps them. The page is not an archive.
-5. Update the page: remove answered cards, add new ones, set `asOf`. Read the
-   live version first if another session may have changed it.
+4. Record decisions in your memory or where the project keeps them. The page is not
+   an archive.
+5. Update the page: move answered cards to `doing`, add new ones, set `asOf`. Read
+   the live version first if another session may have changed it.
 6. Reply in the comment thread with one line on what you did. Resolve it once
    nothing in it is left open.
+
+## Answered questions
+
+Answered questions stay on the page, below the open ones, in two lists that are
+each folded to one line. Update them whenever you update the page.
+
+- **`doing`** (In progress): answered, work not finished. `now` says where it stands,
+  including "waits for your ok in chat".
+- **`done`** (Done): finished. `now` says the result, `on` the day it finished.
+- **Needs a decision again**: take it out of the list and put a new card among the
+  open questions, with a new id. Say in the body what changed since the last answer.
+- **About a day after it is done**: remove it. First make sure that the decision is
+  in your memory or the project's records.
 
 You cannot see what the user selected until they submit or paste it, so never say
 that they have or have not answered on the page.
