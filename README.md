@@ -8,7 +8,9 @@ page, so questions don't scroll away in the chat.
 Each question is a card: what is true now, what it costs, what waits for it, and a
 few options with a recommendation. Answer what you want, when you have time, and
 press **Submit**. The answers go to the Claude session as a comment on the page.
-Claude acts on them and updates the page. Unfinished answers stay in your browser
+Claude sums them up in the chat, you say "ok" once, and it acts on them and updates
+the page. The "ok" is needed because Claude Code treats a comment posted by a button
+as coming from the page, not from you. Unfinished answers stay in your browser
 across updates.
 
 Submit needs a running session that watches the page. When there is none, press
@@ -40,6 +42,7 @@ are not available, the same HTML file works on its own.
 
 Claude Code の skill。判断待ちの質問を 1 枚の page にまとめる。時間のある時に選んで
 「送信」を押すと、Claude の session に届く。
+button から送った物は本人の発言として扱われないので、chat で一言「ok」と返すと動き出す。
 session が動いていない時は「回答をコピー」で chat に貼る。書きかけの答えは、page が更新されても
 browser に残る。
 
