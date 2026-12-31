@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Pending decisions</title>
+<meta name="claude:search" content="Questions that wait for a decision, as numbered cards. Pick an option or write a note on each, then copy all answers as text to paste into a chat. Also called a decision list, pending questions or 返事待ち.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{color-scheme:light;--bg:#f6f5f1;--card:#fffefb;--fg:#1d2126;--mut:#5f6770;--line:#d9d6cc;--acc:#1f5f8b;--acc-fg:#fff;--pick:#e6f0f7;--ok:#2f7a4f;--code:#ece9df}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#16181b;--card:#1f2226;--fg:#e8e6e1;--mut:#a0a7ae;--line:#353a40;--acc:#7dbbe6;--acc-fg:#0b1a26;--pick:#1f3040;--ok:#6fcf97;--code:#2a2e33}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#16181b;--card:#1f2226;--fg:#e8e6e1;--mut:#a0a7ae;--line:#353a40;--acc:#7dbbe6;--acc-fg:#0b1a26;--pick:#1f3040;--ok:#6fcf97;--code:#2a2e33}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;overflow-wrap:anywhere}
+.wrap{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:18px;padding:calc(28px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 160px max(16px,env(safe-area-inset-left,0px))}
+h1{font-size:26px;line-height:1.3;margin:0}
+.lead{color:var(--mut);margin:0}
+h2{font-size:14px;color:var(--mut);margin:18px 0 0;font-weight:600}
+#qs{display:flex;flex-direction:column;gap:14px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.q.done{border-color:var(--ok)}
+.q h3{margin:0;font-size:18px;line-height:1.45}
+.n{color:var(--acc);font-variant-numeric:tabular-nums;margin-right:8px}
+.q p,.q ul{margin:0}.q ul{padding-left:1.2em}
+.blocks{color:var(--mut);font-size:14px}
+summary{cursor:pointer;color:var(--mut);font-size:14px}
+details>div{display:flex;flex-direction:column;gap:8px;padding-top:8px}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:9px 12px;cursor:pointer}
+.opt:has(input:checked){background:var(--pick);border-color:var(--acc)}
+.opt input{margin:7px 0 0;accent-color:var(--acc);flex:none}
+.opt b{font-weight:600}
+.opt small{display:block;color:var(--mut);font-size:14px}
+.rec{font-size:13px;color:var(--acc);border:1px solid var(--acc);border-radius:99px;padding:0 8px;margin-left:6px;white-space:nowrap;font-weight:400}
+textarea{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;resize:vertical;min-height:44px}
+#out{min-height:150px;font:14px/1.6 ui-monospace,Menlo,Consolas,monospace}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.bar>div{max-width:780px;margin:0 auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bar span{color:var(--mut);font-size:14px;flex:1}
+button{font:inherit;border-radius:8px;padding:8px 16px;min-height:44px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+button.main{background:var(--acc);color:var(--acc-fg);border-color:var(--acc);font-weight:600}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style></head><body>
+<div class="wrap">
+  <h1 id="title"></h1>
+  <p class="lead" id="how"></p>
+  <p class="lead" id="lead"></p>
+  <div id="qs"></div>
+  <h2 id="outh"></h2>
+  <textarea id="out" readonly aria-labelledby="outh"></textarea>
+</div>
+<div class="bar"><div>
+  <span id="stat" role="status"></span>
+  <button id="clr"></button>
+  <button class="main" id="cp"></button>
+</div></div>
+<script>
+// ===== Content: edit only this object =====
+const PAGE = {
+  lang: 'en',                    // 'en' or 'ja': the text of the page itself
+  key: 'my-project-pending',     // browser storage key. Unique per page, never change it
+  title: 'My project: pending decisions',
+  asOf: '2026-01-31',            // date of this version
+  lead: '<b>Nothing is stopped.</b> Where a card names a default, that is what happens without an answer.',
+  items: [
+    {sec: 'Section heading'},
+    {id: 'log-format',           // permanent, also shown in the copied text
+     t: 'Which format should the log use?',
+     body: '<p><b>Now</b>: plain text, one line per event.</p><p><b>Cost</b>: tools that read the old format need a change.</p>',
+     more: '<ul><li>Optional details, folded by default.</li></ul>',   // may be omitted
+     blocks: 'nothing. JSON is the default',
+     opts: [                     // [permanent key, label, note, 'rec' on at most one]
+       ['json', 'JSON lines', 'Easy to search. Larger files.', 'rec'],
+       ['text', 'Keep plain text', 'No change for existing tools.'],
+       ['other', 'Something else', 'Describe it below.'],
+     ]},
+    {id: 'audience',
+     t: 'Who will use this first?',
+     body: '<p>An open question: no options, only the memo field.</p>',
+     blocks: 'the wording of the first screen',
+     opts: []},
+  ],
+};
+// ===== End of content =====
+</script>
+<script>
+{
+const T = {
+en: {how:d=>`As of ${d}. Answer only what you want, whenever you have time: pick an option or write a note, press “Copy answers”, and paste into the chat. Your input is saved in this browser.`,
+  blocks:'Waiting for this: ', more:'Details', rec:'recommended', memo:'Note (optional)', open:'Your answer', memoFor:n=>`Note for ${n}`,
+  outh:'Text to copy', stat:(a,b)=>`${a} / ${b} answered`, copy:'Copy answers', copied:'Copied', none:'No answers yet', hand:'Copy the text above by hand',
+  clr:'Clear all', sure:'Really clear', head:(t,d)=>`Answers (${t}, ${d})`, sep:': ', join:'. '},
+ja: {how:d=>`${d} の時点。時間のある時に、答えたい物だけ選ぶか書くかして、下の「回答をコピー」を押して chat に貼って。入力はこの browser に保存される。`,
+  blocks:'止めている物：', more:'細部', rec:'推し', memo:'一言あれば', open:'ここに書いて', memoFor:n=>`${n} への一言`,
+  outh:'コピーされる文', stat:(a,b)=>`${a} / ${b} に回答`, copy:'回答をコピー', copied:'コピーした', none:'まだ回答が無い', hand:'上の枠を手で copy して',
+  clr:'全部削除', sure:'本当に削除', head:(t,d)=>`返事（${t}、${d}）`, sep:'：', join:'。'},
+}[PAGE.lang==='ja'?'ja':'en'];
+const $=i=>document.getElementById(i), root=$('qs'), out=$('out'), cp=$('cp'), clr=$('clr');
+document.documentElement.lang=PAGE.lang;
+$('title').textContent=PAGE.title; $('how').textContent=T.how(PAGE.asOf);
+$('lead').innerHTML=PAGE.lead||''; $('lead').hidden=!PAGE.lead;
+$('outh').textContent=T.outh; cp.textContent=T.copy; clr.textContent=T.clr;
+
+let st={}; try{st=JSON.parse(localStorage.getItem(PAGE.key))||{}}catch(e){}
+const plain=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent.trim()};
+const items=PAGE.items.filter(q=>!q.sec);
+let n=0;
+for(const q of PAGE.items){
+  if(q.sec){const h=document.createElement('h2');h.textContent=q.sec;root.append(h);continue}
+  q.n=++n; const s=st[q.id]=st[q.id]||{};
+  const el=document.createElement('section'); el.className='q'; el.id='q-'+q.id;
+  el.innerHTML=`<h3><span class="n">${q.n}</span>${q.t}</h3>${q.body||''}`
+    +(q.more?`<details><summary>${T.more}</summary><div>${q.more}</div></details>`:'')
+    +(q.blocks?`<p class="blocks">${T.blocks}${q.blocks}</p>`:'')
+    +(q.opts.length?'<div class="opts">'+q.opts.map(o=>`<label class="opt"><input type="radio" name="${q.id}" id="${q.id}-${o[0]}" value="${o[0]}"><span><b>${o[1]}</b>${o[3]?`<span class="rec">${T.rec}</span>`:''}${o[2]?`<small>${o[2]}</small>`:''}</span></label>`).join('')+'</div>':'')
+    +`<textarea id="${q.id}-memo" rows="${q.opts.length?1:2}" placeholder="${q.opts.length?T.memo:T.open}" aria-label="${T.memoFor(q.n)}"></textarea>`;
+  root.append(el);
+  for(const r of el.querySelectorAll('input')){
+    r.checked=s.o===r.value;
+    // A second click on the selected option clears it.
+    r.addEventListener('click',()=>{if(s.o===r.value){r.checked=false;delete s.o}else s.o=r.value;upd()});
+  }
+  const ta=el.querySelector('textarea'); ta.value=s.m||'';
+  ta.addEventListener('input',()=>{s.m=ta.value;upd()});
+}
+function upd(){
+  const lines=[];
+  for(const q of items){
+    const s=st[q.id], o=q.opts.find(o=>o[0]===s.o), m=(s.m||'').trim();
+    $('q-'+q.id).classList.toggle('done',!!(o||m));
+    if(o||m) lines.push(`${q.n}. [${q.id}] ${plain(q.t)}${T.sep}${[o&&plain(o[1]),m].filter(Boolean).join(T.join)}`);
+  }
+  const d=new Date();
+  out.value=lines.length?T.head(PAGE.title,`${d.getMonth()+1}/${d.getDate()}`)+'\n'+lines.join('\n'):'';
+  $('stat').textContent=T.stat(lines.length,items.length);
+  try{localStorage.setItem(PAGE.key,JSON.stringify(st))}catch(e){}
+}
+upd();
+const say=t=>{cp.textContent=t;setTimeout(()=>cp.textContent=T.copy,1600)};
+cp.addEventListener('click',()=>{
+  if(!out.value) return say(T.none);
+  const fb=()=>{out.focus();out.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}say(ok?T.copied:T.hand)};
+  try{navigator.clipboard.writeText(out.value).then(()=>say(T.copied),fb)}catch(e){fb()}
+});
+let armed=0;
+clr.addEventListener('click',()=>{
+  if(!armed){clr.textContent=T.sure;armed=setTimeout(()=>{armed=0;clr.textContent=T.clr},3000);return}
+  clearTimeout(armed);armed=0;clr.textContent=T.clr;
+  for(const q of items){const s=st[q.id];delete s.o;delete s.m;for(const x of $('q-'+q.id).querySelectorAll('input'))x.checked=false;$(q.id+'-memo').value=''}
+  upd();
+});
+}
+</script>
+</body></html>
